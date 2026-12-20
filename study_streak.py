@@ -19,8 +19,10 @@ def parse_date(value: str) -> date:
     return day
 
 
-def summarize(lines: Iterable[str], as_of: date) -> Summary:
-    """Count a streak as current if it reaches today or yesterday."""
+def summarize(lines: Iterable[str], as_of: date, *, since: date | None = None) -> Summary:
+    """Count streaks within the inclusive reporting period."""
+    if since is not None and since > as_of:
+        raise ValueError("--since must be on or before --as-of")
     days = set()
     for number, line in enumerate(lines, 1):
         value = line.strip()
@@ -30,7 +32,7 @@ def summarize(lines: Iterable[str], as_of: date) -> Summary:
             day = parse_date(value)
         except ValueError as exc:
             raise ValueError(f"Line {number}: expected a valid YYYY-MM-DD date") from exc
-        if day <= as_of:
+        if day <= as_of and (since is None or day >= since):
             days.add(day)
 
     previous = None
@@ -50,10 +52,12 @@ def main() -> None:
     parser.add_argument("log", type=Path, help="UTF-8 text file of YYYY-MM-DD dates")
     parser.add_argument("--as-of", type=parse_date, default=date.today(),
                         help="report through YYYY-MM-DD (default: local today)")
+    parser.add_argument("--since", type=parse_date,
+                        help="count only dates on or after YYYY-MM-DD")
     args = parser.parse_args()
     try:
         with args.log.open(encoding="utf-8-sig") as stream:
-            result = summarize(stream, args.as_of)
+            result = summarize(stream, args.as_of, since=args.since)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Study days: {result.days}")
