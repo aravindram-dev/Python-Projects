@@ -1,7 +1,28 @@
 import unittest
 from datetime import date
 
-from study_streak import Summary, summarize
+from study_streak import Summary, missing_ranges, read_days, summarize
+
+
+class GapTests(unittest.TestCase):
+    def test_edges_and_interior(self):
+        start, end = date(2026, 1, 1), date(2026, 1, 7)
+        log = ["2026-01-05", "2026-01-02", "2026-01-02", "2026-01-08"]
+        days = read_days(log, end, start)
+        self.assertEqual(list(missing_ranges(days, start, end)), [
+            "2026-01-01", "2026-01-03 to 2026-01-04", "2026-01-06 to 2026-01-07"
+        ])
+
+    def test_empty_log_one_range(self):
+        self.assertEqual(list(missing_ranges([], date.min, date.max)),
+                         ["0001-01-01 to 9999-12-31"])
+
+    def test_complete_at_max_date(self):
+        self.assertEqual(list(missing_ranges([date.max], date.max, date.max)), [])
+
+    def test_leap_day(self):
+        days = [date(2024, 2, 28), date(2024, 3, 1)]
+        self.assertEqual(list(missing_ranges(days, *days)), ["2024-02-29"])
 
 
 class StreakTests(unittest.TestCase):

@@ -3,7 +3,7 @@
 import argparse
 from datetime import date
 from pathlib import Path
-from typing import Iterable, NamedTuple
+from typing import Iterable, Iterator, NamedTuple
 
 
 class Summary(NamedTuple):
@@ -19,8 +19,8 @@ def parse_date(value: str) -> date:
     return day
 
 
-def summarize(lines: Iterable[str], as_of: date, *, since: date | None = None) -> Summary:
-    """Count streaks within the inclusive reporting period."""
+def read_days(lines: Iterable[str], as_of: date, since: date | None) -> list[date]:
+    """Return sorted, distinct dates within the requested interval."""
     if since is not None and since > as_of:
         raise ValueError("--since must be on or before --as-of")
     days = set()
@@ -35,9 +35,39 @@ def summarize(lines: Iterable[str], as_of: date, *, since: date | None = None) -
         if day <= as_of and (since is None or day >= since):
             days.add(day)
 
+    return sorted(days)
+
+
+def missing_ranges(days: list[date], since: date, as_of: date) -> Iterator[str]:
+    """Group dates absent from a sorted, filtered log without expanding gaps."""
+    # Integer ordinals allow a cursor just beyond date.max.
+    cursor = since.toordinal()
+    for day in days:
+        stop = day.toordinal()
+        if cursor < stop:
+            yield format_range(cursor, stop - 1)
+        cursor = stop + 1
+    if cursor <= as_of.toordinal():
+        yield format_range(cursor, as_of.toordinal())
+
+
+def format_range(first: int, last: int) -> str:
+    start = date.fromordinal(first).isoformat()
+    if first == last:
+        return start
+    return f"{start} to {date.fromordinal(last).isoformat()}"
+
+
+def summarize(lines: Iterable[str], as_of: date, *, since: date | None = None) -> Summary:
+    """Count streaks within the inclusive reporting period."""
+    return count_streaks(read_days(lines, as_of, since), as_of)
+
+
+def count_streaks(days: list[date], as_of: date) -> Summary:
+    """Compute streaks from sorted, distinct study dates."""
     previous = None
     run = longest = 0
-    for day in sorted(days):
+    for day in days:
         consecutive = previous is not None and (day - previous).days == 1
         run = run + 1 if consecutive else 1
         longest = max(longest, run)
@@ -54,15 +84,23 @@ def main() -> None:
                         help="report through YYYY-MM-DD (default: local today)")
     parser.add_argument("--since", type=parse_date,
                         help="count only dates on or after YYYY-MM-DD")
+    parser.add_argument("--show-gaps", action="store_true",
+                        help="list unlogged dates in the period (requires --since)")
     args = parser.parse_args()
+    if args.show_gaps and args.since is None:
+        parser.error("--show-gaps requires --since")
     try:
         with args.log.open(encoding="utf-8-sig") as stream:
-            result = summarize(stream, args.as_of, since=args.since)
+            days = read_days(stream, args.as_of, args.since)
+            result = count_streaks(days, args.as_of)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Study days: {result.days}")
     print(f"Current streak: {result.current}")
     print(f"Longest streak: {result.longest}")
+    if args.show_gaps:
+        gaps = ", ".join(missing_ranges(days, args.since, args.as_of))
+        print(f"Unlogged dates: {gaps or 'none'}")
 
 
 if __name__ == "__main__":
