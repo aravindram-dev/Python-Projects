@@ -5,7 +5,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 ## Project index
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Example log](example.txt) · [Tests](test_study_streak.py)
-- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Tests](test_reading_plan.py)
+- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Tests](test_reading_plan.py)
 
 ## Reading planner
 
@@ -25,6 +25,23 @@ Session 4: pages 54-57
 There are 17 pages because both endpoints count. Dividing 17 by 4 gives four pages per session and one extra page for the first session. The planner spreads any extra pages across the earliest sessions, so workloads differ by at most one page.
 
 Use positive integers and put the lower page first. If there are more sessions than pages, the remaining sessions are reserved for review.
+
+### Dated sessions
+
+Add `--start YYYY-MM-DD` for one session per calendar day. Add `--weekdays-only` to skip Saturdays and Sundays. A weekend start moves to Monday. Public holidays count as ordinary weekdays when they fall on Monday through Friday.
+
+```sh
+python reading_plan.py 41 57 4 --start 2026-12-31 --weekdays-only
+```
+
+```text
+Session 1 (2026-12-31): pages 41-45
+Session 2 (2027-01-01): pages 46-49
+Session 3 (2027-01-04): pages 50-53
+Session 4 (2027-01-05): pages 54-57
+```
+
+The dates apply to review sessions too. The command prints a plan locally and leaves your calendar unchanged.
 
 ## Study streak calculator
 

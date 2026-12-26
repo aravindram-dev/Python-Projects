@@ -1,6 +1,36 @@
 import unittest
 
-from reading_plan import reading_plan
+from datetime import date, timedelta
+
+from reading_plan import reading_plan, session_date
+
+
+class SessionDateTests(unittest.TestCase):
+    def test_daily_includes_leap_day(self):
+        self.assertEqual(session_date(date(2024, 2, 28), 1), date(2024, 2, 29))
+
+    def test_friday_to_monday(self):
+        self.assertEqual(session_date(date(2026, 12, 25), 1, True), date(2026, 12, 28))
+
+    def test_weekend_rolls_forward(self):
+        for day in (26, 27):
+            self.assertEqual(session_date(date(2026, 12, day), 0, True), date(2026, 12, 28))
+
+    def test_against_daily_walk(self):
+        for day in range(21, 28):
+            start = date(2026, 12, day)
+            expected = start
+            for offset in range(100):
+                while expected.weekday() >= 5:
+                    expected += timedelta(days=1)
+                self.assertEqual(session_date(start, offset, True), expected)
+                expected += timedelta(days=1)
+
+    def test_calendar_limits(self):
+        self.assertEqual(session_date(date.max, 0), date.max)
+        for offset in (-1, 1, 10**20):
+            with self.assertRaises(ValueError):
+                session_date(date.max, offset)
 
 
 class ReadingPlanTests(unittest.TestCase):
