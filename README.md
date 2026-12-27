@@ -5,7 +5,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 ## Project index
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Example log](example.txt) · [Tests](test_study_streak.py)
-- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Tests](test_reading_plan.py)
+- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [Tests](test_reading_plan.py)
 
 ## Reading planner
 
@@ -42,6 +42,22 @@ Session 4 (2027-01-05): pages 54-57
 ```
 
 The dates apply to review sessions too. The command prints a plan locally and leaves your calendar unchanged.
+
+### Plan by deadline
+
+If you know the deadline, replace the session count with `--through` and supply `--start`. For example, nine pages from Friday through Tuesday fit into three weekday sessions.
+
+```sh
+python reading_plan.py 41 49 --start 2027-01-01 --through 2027-01-05 --weekdays-only
+```
+
+```text
+Session 1 (2027-01-01): pages 41-43
+Session 2 (2027-01-04): pages 44-46
+Session 3 (2027-01-05): pages 47-49
+```
+
+Both endpoints count. With `--weekdays-only`, a weekend deadline ends the plan on the preceding Friday. A weekend-only range gives an error. Omit the flag to use every calendar day.
 
 ## Study streak calculator
 

@@ -40,11 +40,31 @@ def session_date(start: date, offset: int, weekdays_only: bool = False) -> date:
     return start + timedelta(days=days)
 
 
+def session_count(start: date, through: date, weekdays_only: bool = False) -> int:
+    """Count eligible dates in a closed interval without walking every day."""
+    days = (through - start).days + 1
+    if days <= 0:
+        raise ValueError("--through must be on or after --start")
+    if not weekdays_only:
+        return days
+
+    weeks, remainder = divmod(days, 7)
+    count = weeks * 5 + sum(
+        (start.weekday() + i) % 7 < 5 for i in range(remainder)
+    )
+    if not count:
+        raise ValueError("the selected dates contain no weekdays")
+    return count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=int, help="first page to read")
     parser.add_argument("last", type=int, help="last page to read")
-    parser.add_argument("sessions", type=int, help="number of study sessions")
+    duration = parser.add_mutually_exclusive_group(required=True)
+    duration.add_argument("sessions", nargs="?", type=int, help="number of study sessions")
+    duration.add_argument("--through", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                          help="last allowed date, inclusive (requires --start)")
     parser.add_argument("--start", type=date.fromisoformat, metavar="YYYY-MM-DD",
                         help="date of the first session")
     parser.add_argument("--weekdays-only", action="store_true",
@@ -53,6 +73,10 @@ def main() -> None:
     if args.weekdays_only and args.start is None:
         parser.error("--weekdays-only requires --start")
     try:
+        if args.through is not None:
+            if args.start is None:
+                parser.error("--through requires --start")
+            args.sessions = session_count(args.start, args.through, args.weekdays_only)
         if args.start and args.sessions > 0:
             # Validate the final date before printing any part of the plan.
             session_date(args.start, args.sessions - 1, args.weekdays_only)
