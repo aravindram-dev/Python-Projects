@@ -5,7 +5,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 ## Project index
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Example log](example.txt) · [Tests](test_study_streak.py)
-- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [Tests](test_reading_plan.py)
+- [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
 
 ## Reading planner
 
@@ -58,6 +58,23 @@ Session 3 (2027-01-05): pages 47-49
 ```
 
 Both endpoints count. With `--weekdays-only`, a weekend deadline ends the plan on the preceding Friday. A weekend-only range gives an error. Omit the flag to use every calendar day.
+
+### CSV export
+
+Add `--csv` to print one row per session. To open a plan in a spreadsheet, redirect the output to a new filename. The shell replaces an existing file at that path.
+
+```sh
+python reading_plan.py 41 45 --start 2027-01-01 --through 2027-01-05 --weekdays-only --csv > plan.csv
+```
+
+```csv
+session,date,task,first_page,last_page,pages
+1,2027-01-01,read,41,42,2
+2,2027-01-04,read,43,44,2
+3,2027-01-05,read,45,45,1
+```
+
+Sum the `pages` column to check the workload. Here the total is five pages. Review sessions have blank page bounds and contribute zero pages. Without `--start`, the date column stays blank.
 
 ## Study streak calculator
 

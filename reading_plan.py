@@ -1,6 +1,8 @@
 """Divide an inclusive page range into balanced study sessions."""
 
 import argparse
+import csv
+import sys
 from collections.abc import Iterator
 from datetime import date, timedelta
 
@@ -69,6 +71,8 @@ def main() -> None:
                         help="date of the first session")
     parser.add_argument("--weekdays-only", action="store_true",
                         help="skip Saturdays and Sundays (requires --start)")
+    parser.add_argument("--csv", action="store_true",
+                        help="print spreadsheet-ready CSV instead of session labels")
     args = parser.parse_args()
     if args.weekdays_only and args.start is None:
         parser.error("--weekdays-only requires --start")
@@ -81,7 +85,20 @@ def main() -> None:
             # Validate the final date before printing any part of the plan.
             session_date(args.start, args.sessions - 1, args.weekdays_only)
         plan = reading_plan(args.first, args.last, args.sessions)
+        writer = csv.writer(sys.stdout, lineterminator="\n") if args.csv else None
         for number, span in enumerate(plan, 1):
+            day = session_date(args.start, number - 1, args.weekdays_only) if args.start else None
+            if writer is not None:
+                # Wait for the first valid session before emitting a header.
+                if number == 1:
+                    writer.writerow(("session", "date", "task", "first_page", "last_page", "pages"))
+                if span is None:
+                    writer.writerow((number, day, "review", None, None, 0))
+                else:
+                    first, last = span
+                    writer.writerow((number, day, "read", first, last, last - first + 1))
+                continue
+
             if span is None:
                 task = "review"
             elif span[0] == span[1]:
@@ -89,8 +106,7 @@ def main() -> None:
             else:
                 task = f"pages {span[0]}-{span[1]}"
             label = f"Session {number}"
-            if args.start:
-                day = session_date(args.start, number - 1, args.weekdays_only)
+            if day is not None:
                 label += f" ({day})"
             print(f"{label}: {task}")
     except ValueError as exc:

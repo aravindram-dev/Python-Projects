@@ -1,3 +1,4 @@
+import csv
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -6,6 +7,39 @@ from unittest.mock import patch
 from datetime import date, timedelta
 
 from reading_plan import main, reading_plan, session_count, session_date
+
+
+class CsvTests(unittest.TestCase):
+    def export(self, options):
+        with patch("sys.argv", ["reading_plan.py", "--csv", *options.split()]):
+            with redirect_stdout(StringIO()) as output:
+                main()
+        return list(csv.reader(StringIO(output.getvalue())))
+
+    def test_dated_export(self):
+        rows = self.export("41 45 --start 2027-01-01 --through 2027-01-05 --weekdays-only")
+        self.assertEqual(rows, [
+            ["session", "date", "task", "first_page", "last_page", "pages"],
+            ["1", "2027-01-01", "read", "41", "42", "2"],
+            ["2", "2027-01-04", "read", "43", "44", "2"],
+            ["3", "2027-01-05", "read", "45", "45", "1"],
+        ])
+
+    def test_undated_review(self):
+        self.assertEqual(self.export("7 7 2")[1:], [
+            ["1", "", "read", "7", "7", "1"],
+            ["2", "", "review", "", "", "0"],
+        ])
+
+    def test_invalid_plan_has_no_header(self):
+        for options in ("9 7 2", "1 2 0", "1 2 2 --start 9999-12-31"):
+            with self.subTest(options=options), patch(
+                "sys.argv", ["reading_plan.py", "--csv", *options.split()]
+            ), redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main()
+                self.assertEqual(error.exception.code, 2)
+                self.assertEqual(output.getvalue(), "")
 
 
 class DeadlineTests(unittest.TestCase):
