@@ -4,7 +4,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 
 ## Project index
 
-- [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Example log](example.txt) · [Tests](test_study_streak.py)
+- [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Weekly reports](#weekly-reports) · [Example log](example.txt) · [Tests](test_study_streak.py)
 - [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
 
 ## Reading planner
@@ -121,6 +121,23 @@ python study_streak.py example.txt --since 2026-12-14 --as-of 2026-12-21 --show-
 The last line reads `Unlogged dates: 2026-12-17, 2026-12-20 to 2026-12-21`.
 
 The report includes both endpoints and groups consecutive gaps. It prints `none` for a complete log. The start date is required so an empty log still has a defined reporting period. An unlogged date simply means the file has no entry for that day. Today can appear here while yesterday's streak is still active.
+
+### Weekly reports
+
+Use `--weekly` with `--since` to compare logged days across calendar weeks. Run this example to see a report that starts on Wednesday and ends the following Monday.
+
+```sh
+python study_streak.py example.txt --since 2026-12-16 --as-of 2026-12-21 --weekly
+```
+
+The final two lines show how many days have entries within each part of the report.
+
+```text
+2026-12-16 to 2026-12-20: 3/5 days logged
+2026-12-21: 0/1 days logged
+```
+
+Weeks run from Monday to Sunday. The first and last rows count only dates inside the requested range. Duplicate entries count once, and weeks with no entries still appear. Add `--show-gaps` to list the unlogged dates too.
 
 ## Development
 

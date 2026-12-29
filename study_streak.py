@@ -58,6 +58,20 @@ def format_range(first: int, last: int) -> str:
     return f"{start} to {date.fromordinal(last).isoformat()}"
 
 
+def weekly_counts(days: list[date], since: date, as_of: date) -> Iterator[tuple[str, int, int]]:
+    """Group sorted, unique dates from read_days into clipped Monday-Sunday weeks."""
+    first = since.toordinal()
+    end = as_of.toordinal()
+    index = 0
+    while first <= end:
+        last = min(first + 6 - date.fromordinal(first).weekday(), end)
+        start_index = index
+        while index < len(days) and days[index].toordinal() <= last:
+            index += 1
+        yield format_range(first, last), index - start_index, last - first + 1
+        first = last + 1
+
+
 def summarize(lines: Iterable[str], as_of: date, *, since: date | None = None) -> Summary:
     """Count streaks within the inclusive reporting period."""
     return count_streaks(read_days(lines, as_of, since), as_of)
@@ -86,7 +100,11 @@ def main() -> None:
                         help="count only dates on or after YYYY-MM-DD")
     parser.add_argument("--show-gaps", action="store_true",
                         help="list unlogged dates in the period (requires --since)")
+    parser.add_argument("--weekly", action="store_true",
+                        help="show logged days per calendar week (requires --since)")
     args = parser.parse_args()
+    if args.weekly and args.since is None:
+        parser.error("--weekly requires --since")
     if args.show_gaps and args.since is None:
         parser.error("--show-gaps requires --since")
     try:
@@ -98,6 +116,9 @@ def main() -> None:
     print(f"Study days: {result.days}")
     print(f"Current streak: {result.current}")
     print(f"Longest streak: {result.longest}")
+    if args.weekly:
+        for period, logged, total in weekly_counts(days, args.since, args.as_of):
+            print(f"{period}: {logged}/{total} days logged")
     if args.show_gaps:
         gaps = ", ".join(missing_ranges(days, args.since, args.as_of))
         print(f"Unlogged dates: {gaps or 'none'}")
