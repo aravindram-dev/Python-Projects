@@ -6,6 +6,26 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Weekly reports](#weekly-reports) · [Example log](example.txt) · [Tests](test_study_streak.py)
 - [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
+- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Tests](test_focus_plan.py)
+
+## Focus planner
+
+Have 45 minutes before class? Print a study plan with up to 20 minutes of focus per block and three minutes between blocks.
+
+```sh
+python focus_plan.py 45 --focus 20 --break 3
+```
+
+```text
+0-20 min  Study
+20-23 min  Break
+23-43 min  Study
+40 min study, 3 min breaks, 2 min spare
+```
+
+The numbers are minutes from the start. The planner leaves two minutes spare because a full break and another minute of study would take four minutes. It prints a schedule without starting a timer.
+
+Try `python focus_plan.py 70` for the defaults of 25 minutes of study and five minutes of rest. The last study block shrinks to ten minutes. Use positive whole minutes for available time and focus. Set `--break 0` for back-to-back blocks.
 
 ## Reading planner
 
