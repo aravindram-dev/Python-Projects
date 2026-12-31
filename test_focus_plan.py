@@ -3,7 +3,43 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from focus_plan import Block, main, plan
+from focus_plan import Block, clock_label, main, parse_start, plan
+
+
+class ClockTests(unittest.TestCase):
+    def test_all_minutes_round_trip(self):
+        for minute in range(24 * 60):
+            self.assertEqual(parse_start(clock_label(minute)), minute)
+
+    def test_multiple_days(self):
+        self.assertEqual(clock_label(2 * 1440 + 65), "01:05 (+2d)")
+
+    def test_midnight_start_is_not_an_omitted_start(self):
+        args = ["focus_plan.py", "5", "--start", "00:00"]
+        with patch("sys.argv", args), redirect_stdout(StringIO()) as output:
+            main()
+        self.assertEqual(output.getvalue().splitlines()[0], "00:00 to 00:05  Study")
+
+    def test_break_across_midnight(self):
+        args = ["focus_plan.py", "40", "--start", "23:33"]
+        with patch("sys.argv", args), redirect_stdout(StringIO()) as output:
+            main()
+        self.assertEqual(output.getvalue().splitlines(), [
+            "23:33 to 23:58  Study",
+            "23:58 to 00:03 (+1d)  Break",
+            "00:03 (+1d) to 00:13 (+1d)  Study",
+            "35 min study, 5 min breaks, 0 min spare",
+        ])
+
+    def test_invalid_clock_values(self):
+        for value in ("24:00", "12:60", "8:30", "09:5", "12:00:00", "noon"):
+            args = ["focus_plan.py", "45", "--start", value]
+            with patch("sys.argv", args), redirect_stderr(StringIO()) as error:
+                with redirect_stdout(StringIO()) as output, self.assertRaises(SystemExit) as exc:
+                    main()
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(output.getvalue(), "")
+                self.assertIn("use HH:MM", error.getvalue())
 
 
 class FocusPlanTests(unittest.TestCase):

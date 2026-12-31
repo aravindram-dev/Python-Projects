@@ -6,7 +6,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Weekly reports](#weekly-reports) · [Example log](example.txt) · [Tests](test_study_streak.py)
 - [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
-- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Tests](test_focus_plan.py)
+- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Clock times](#clock-times) · [Tests](test_focus_plan.py)
 
 ## Focus planner
 
@@ -26,6 +26,23 @@ python focus_plan.py 45 --focus 20 --break 3
 The numbers are minutes from the start. The planner leaves two minutes spare because a full break and another minute of study would take four minutes. It prints a schedule without starting a timer.
 
 Try `python focus_plan.py 70` for the defaults of 25 minutes of study and five minutes of rest. The last study block shrinks to ten minutes. Use positive whole minutes for available time and focus. Set `--break 0` for back-to-back blocks.
+
+### Clock times
+
+Use `--start HH:MM` to see when to take each break. Enter a 24-hour time with two digits for both the hour and minute.
+
+```sh
+python focus_plan.py 40 --start 23:33
+```
+
+```text
+23:33 to 23:58  Study
+23:58 to 00:03 (+1d)  Break
+00:03 (+1d) to 00:13 (+1d)  Study
+35 min study, 5 min breaks, 0 min spare
+```
+
+Here the break crosses midnight. The marker `(+1d)` means the next day relative to the start. The planner assumes 24-hour days and leaves the study and break durations unchanged. Omit `--start` for elapsed minutes.
 
 ## Reading planner
 
