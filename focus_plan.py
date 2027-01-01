@@ -28,6 +28,15 @@ def plan(minutes: int, focus: int = 25, rest: int = 5) -> Iterator[Block]:
         start = stop + rest
 
 
+def required_minutes(goal: int, focus: int = 25, rest: int = 5) -> int:
+    """Return elapsed minutes needed to reach a study target with breaks."""
+    if goal <= 0 or focus <= 0 or rest < 0:
+        raise ValueError("goal and focus must be positive and break cannot be negative")
+    # A break is due only if another study minute follows a full block.
+    breaks = (goal - 1) // focus
+    return goal + breaks * rest
+
+
 def parse_start(value: str) -> int:
     """Convert a 24-hour HH:MM time to minutes since midnight."""
     if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
@@ -46,7 +55,10 @@ def clock_label(minutes: int) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("minutes", type=int, help="total time available in minutes")
+    duration = parser.add_mutually_exclusive_group(required=True)
+    duration.add_argument("minutes", nargs="?", type=int, help="total time including breaks")
+    duration.add_argument("--goal", type=int, metavar="MINUTES",
+                          help="target study minutes excluding breaks")
     parser.add_argument("--focus", type=int, default=25, help="maximum study block (default 25)")
     parser.add_argument("--break", dest="rest", type=int, default=5, help="break length (default 5)")
     parser.add_argument("--start", type=parse_start, metavar="HH:MM",
@@ -54,7 +66,11 @@ def main() -> None:
     args = parser.parse_args()
     totals = {"Study": 0, "Break": 0}
     try:
-        for block in plan(args.minutes, args.focus, args.rest):
+        minutes = args.minutes
+        if args.goal is not None:
+            minutes = required_minutes(args.goal, args.focus, args.rest)
+            print(f"Time needed: {minutes} min")
+        for block in plan(minutes, args.focus, args.rest):
             if args.start is None:
                 interval = f"{block.start}-{block.stop} min"
             else:
@@ -65,7 +81,7 @@ def main() -> None:
             totals[block.kind] += block.stop - block.start
     except ValueError as exc:
         parser.error(str(exc))
-    spare = args.minutes - sum(totals.values())
+    spare = minutes - sum(totals.values())
     print(f"{totals['Study']} min study, {totals['Break']} min breaks, {spare} min spare")
 
 

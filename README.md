@@ -6,7 +6,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Weekly reports](#weekly-reports) · [Example log](example.txt) · [Tests](test_study_streak.py)
 - [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
-- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Clock times](#clock-times) · [Tests](test_focus_plan.py)
+- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Clock times](#clock-times) · [Study goals](#study-goals) · [Tests](test_focus_plan.py)
 
 ## Focus planner
 
@@ -43,6 +43,26 @@ python focus_plan.py 40 --start 23:33
 ```
 
 Here the break crosses midnight. The marker `(+1d)` means the next day relative to the start. The planner assumes 24-hour days and leaves the study and break durations unchanged. Omit `--start` for elapsed minutes.
+
+### Study goals
+
+To get a full hour of study starting at 18:00, use `--goal 60` in place of the total time budget.
+
+```sh
+python focus_plan.py --goal 60 --start 18:00
+```
+
+```text
+Time needed: 70 min
+18:00 to 18:25  Study
+18:25 to 18:30  Break
+18:30 to 18:55  Study
+18:55 to 19:00  Break
+19:00 to 19:10  Study
+60 min study, 10 min breaks, 0 min spare
+```
+
+Use a positive whole number for the goal. You can still customize `--focus` and `--break`. Only breaks between study blocks count. For example, a 50-minute goal with the defaults takes 55 minutes because the second block ends exactly at the goal.
 
 ## Reading planner
 

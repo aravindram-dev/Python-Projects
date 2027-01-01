@@ -3,7 +3,50 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from focus_plan import Block, clock_label, main, parse_start, plan
+from focus_plan import Block, clock_label, main, parse_start, plan, required_minutes
+
+
+class StudyGoalTests(unittest.TestCase):
+    def test_break_boundaries(self):
+        self.assertEqual(required_minutes(25), 25)
+        self.assertEqual(required_minutes(26), 31)
+        self.assertEqual(required_minutes(50), 55)
+        self.assertEqual(required_minutes(51), 61)
+
+    def test_exact_goal_and_minimum_duration(self):
+        for goal in range(1, 101):
+            for focus in (1, 15, 25):
+                for rest in (0, 5, 20):
+                    minutes = required_minutes(goal, focus, rest)
+                    for budget in (minutes, minutes - 1):
+                        if budget == 0:
+                            continue
+                        study = sum(b.stop - b.start for b in plan(budget, focus, rest)
+                                    if b.kind == "Study")
+                        self.assertEqual(study, goal if budget == minutes else goal - 1)
+
+    def test_goal_with_clock(self):
+        args = ["focus_plan.py", "--goal", "60", "--start", "18:00"]
+        with patch("sys.argv", args), redirect_stdout(StringIO()) as output:
+            main()
+        self.assertEqual(output.getvalue().splitlines(), [
+            "Time needed: 70 min",
+            "18:00 to 18:25  Study",
+            "18:25 to 18:30  Break",
+            "18:30 to 18:55  Study",
+            "18:55 to 19:00  Break",
+            "19:00 to 19:10  Study",
+            "60 min study, 10 min breaks, 0 min spare",
+        ])
+
+    def test_invalid_goal_cli(self):
+        for options in ("", "60 --goal 40", "--goal 0", "--goal -1",
+                        "--goal 30 --focus 0", "--goal 30 --break -1"):
+            with patch("sys.argv", ["focus_plan.py", *options.split()]), redirect_stderr(StringIO()):
+                with redirect_stdout(StringIO()) as output, self.assertRaises(SystemExit) as error:
+                    main()
+                self.assertEqual(error.exception.code, 2)
+                self.assertEqual(output.getvalue(), "")
 
 
 class ClockTests(unittest.TestCase):
