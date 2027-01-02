@@ -59,6 +59,8 @@ def main() -> None:
     duration.add_argument("minutes", nargs="?", type=int, help="total time including breaks")
     duration.add_argument("--goal", type=int, metavar="MINUTES",
                           help="target study minutes excluding breaks")
+    duration.add_argument("--until", type=parse_start, metavar="HH:MM",
+                          help="finish by this clock time, requires --start")
     parser.add_argument("--focus", type=int, default=25, help="maximum study block (default 25)")
     parser.add_argument("--break", dest="rest", type=int, default=5, help="break length (default 5)")
     parser.add_argument("--start", type=parse_start, metavar="HH:MM",
@@ -67,6 +69,12 @@ def main() -> None:
     totals = {"Study": 0, "Break": 0}
     try:
         minutes = args.minutes
+        if args.until is not None:
+            if args.start is None:
+                parser.error("--until requires --start")
+            minutes = (args.until - args.start) % (24 * 60)
+            if minutes == 0:
+                parser.error("--until must differ from --start")
         if args.goal is not None:
             minutes = required_minutes(args.goal, args.focus, args.rest)
             print(f"Time needed: {minutes} min")

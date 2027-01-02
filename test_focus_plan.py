@@ -6,6 +6,40 @@ from unittest.mock import patch
 from focus_plan import Block, clock_label, main, parse_start, plan, required_minutes
 
 
+class DeadlineTests(unittest.TestCase):
+    def test_deadline_leaves_spare_time(self):
+        args = ["focus_plan.py", "--start", "00:00", "--until", "00:30"]
+        with patch("sys.argv", args), redirect_stdout(StringIO()) as output:
+            main()
+        self.assertEqual(output.getvalue().splitlines(), [
+            "00:00 to 00:25  Study",
+            "25 min study, 0 min breaks, 5 min spare",
+        ])
+
+    def test_midnight_deadline_with_custom_blocks(self):
+        args = ["focus_plan.py", "--start", "23:33", "--until", "00:00",
+                "--focus", "15", "--break", "2"]
+        with patch("sys.argv", args), redirect_stdout(StringIO()) as output:
+            main()
+        self.assertEqual(output.getvalue().splitlines(), [
+            "23:33 to 23:48  Study",
+            "23:48 to 23:50  Break",
+            "23:50 to 00:00 (+1d)  Study",
+            "25 min study, 2 min breaks, 0 min spare",
+        ])
+
+    def test_invalid_windows_print_no_plan(self):
+        for extra in ([], ["--start", "09:00"], ["--start", "08:00", "30"],
+                      ["--start", "08:00", "--goal", "30"]):
+            args = ["focus_plan.py", "--until", "09:00", *extra]
+            with self.subTest(args=args), patch("sys.argv", args):
+                with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+                    with self.assertRaises(SystemExit) as error:
+                        main()
+                self.assertEqual(error.exception.code, 2)
+                self.assertEqual(out.getvalue(), "")
+
+
 class StudyGoalTests(unittest.TestCase):
     def test_break_boundaries(self):
         self.assertEqual(required_minutes(25), 25)

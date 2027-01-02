@@ -6,7 +6,7 @@ Small command-line tools for everyday tasks. Each project includes examples and 
 
 - [Study streak calculator](study_streak.py) · [Date range reports](#date-range-reports) · [Find gaps](#find-gaps) · [Weekly reports](#weekly-reports) · [Example log](example.txt) · [Tests](test_study_streak.py)
 - [Reading planner](reading_plan.py) · [Example](#reading-planner) · [Dated sessions](#dated-sessions) · [Plan by deadline](#plan-by-deadline) · [CSV export](#csv-export) · [Tests](test_reading_plan.py)
-- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Clock times](#clock-times) · [Study goals](#study-goals) · [Tests](test_focus_plan.py)
+- [Focus planner](focus_plan.py) · [Example](#focus-planner) · [Clock times](#clock-times) · [Finish by a deadline](#finish-by-a-deadline) · [Study goals](#study-goals) · [Tests](test_focus_plan.py)
 
 ## Focus planner
 
@@ -43,6 +43,18 @@ python focus_plan.py 40 --start 23:33
 ```
 
 Here the break crosses midnight. The marker `(+1d)` means the next day relative to the start. The planner assumes 24-hour days and leaves the study and break durations unchanged. Omit `--start` for elapsed minutes.
+
+### Finish by a deadline
+
+If class starts at 09:00, give the planner the start and end times directly.
+
+```sh
+python focus_plan.py --start 08:15 --until 09:00
+```
+
+This gives you 25 minutes of study, a five-minute break and another 15 minutes of study. If only a break would fit at the end, those minutes stay spare.
+
+Use `--until` with `--start` in place of a duration or `--goal`. An earlier end time means the next day, so 23:45 to 00:15 gives 30 minutes. Equal times are rejected because the intended duration is ambiguous.
 
 ### Study goals
 
